@@ -1,0 +1,33 @@
+(a) The pipeline removes the 1 exact duplicate row (the last D1 08:00 reading),
+strips extra spaces from zone and converts it to Title Case, converts ts to
+datetime with pd.to_datetime, and adds an hour column using .dt.hour.
+The cleaned data has 12 rows.
+
+(b) Temperatures above 100 are faulty, so D2's 999.0 is set to NaN using
+df.loc[df['temp'] > 100, 'temp'] = np.nan. Each missing temp is then filled with the mean of its own
+device using groupby('device').transform('mean'): D1 = 23.33 and D2 = 24.25.
+Missing humidity is filled with the median of its zone using
+groupby('zone').transform('median'). The only missing humidity is D2 at 09:00
+in the South zone. The other South humidities are 50, 52 and 53, so the zone
+median is 52.0, and that is the value that fills the missing humidity.
+
+(c) Output:
+device     D1     D2     D3
+hour
+8       22.50  24.00  30.50
+9       23.33  24.50  31.00
+10      23.50  24.25  32.00
+11      24.00  24.25  29.50
+
+(d) Output:
+        readings  avg_temp  max_temp  avg_humidity
+device
+D1             4     23.33      24.0         46.50
+D2             4     24.25      24.5         51.75
+D3             4     30.75      32.0         61.25
+
+(e) 5 readings are hot.
+The zone mean temps are North 23.33, South 24.25 and East 30.75. The readings
+above their zone mean are D1 at 10:00 (23.5) and 11:00 (24.0), D2 at 09:00
+(24.5), and D3 at 09:00 (31.0) and 10:00 (32.0). The two D2 readings of 24.25
+are equal to the South mean, not above it, so they are not counted as hot.

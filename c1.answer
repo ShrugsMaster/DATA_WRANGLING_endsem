@@ -1,0 +1,18 @@
+Output:
+name   | city   | total_fare | city_avg | pct_above | referrer
+Eshan  | Delhi  | 730        | 565.00   | 29.20     | Bela
+Arjun  | Jaipur | 600        | 570.00   | 5.26      | Direct
+
+The first CTE, driver_stats, finds each driver's number of Completed rides
+and total Completed fare. The second CTE, city_avg, averages those totals
+for each city: Jaipur is (600 + 540) / 2 = 570, Delhi is (400 + 730) / 2 = 565,
+Mumbai is 600 and Pune is 300. The final query keeps only drivers whose total
+is above their city's average. It then self-joins the drivers table as ref to
+look up the referrer's name, and COALESCE shows 'Direct' where referred_by
+is NULL.
+
+Dimple (Mumbai) is not in the result because her total Completed fare is 600:
+ride 305 counts, but ride 309 was Cancelled. The other Mumbai driver, Farah,
+has no rides, so she isn't in driver_stats at all. That makes the Mumbai
+average just Dimple's own 600. Her total equals the city average, and since
+the condition is strictly above (>), she is excluded.

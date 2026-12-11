@@ -1,0 +1,19 @@
+(a) rides_df is merged with drivers_df on driver_id to bring in each driver's
+name and city. The NULL status (ride 306) is filled with 'Unknown', and
+ride_date is converted to datetime. A 2 x 2 figure is then created:
+- top left: bar plot of total Completed fare by city
+- top right: histogram of fare across all 12 rides
+- bottom left: scatter plot of distance_km vs fare, coloured by status
+- bottom right: line chart of total Completed fare per day
+Each plot has its own title, and tight_layout() keeps them from overlapping.
+
+(b) Jaipur has the highest Completed fare, with a total of 1140
+(Arjun 600 + Chirag 540). Delhi is close behind with 1130.
+
+The day with the highest Completed fare is 3 November 2026, with 920
+(ride 304 at 320 and ride 305 at 600).
+
+Distance and fare have a strong positive relationship: longer rides cost more.
+The points fall close to a straight line, at roughly 20 to 30 per km, and the
+correlation between distance and fare is 0.99. The longest ride (25 km)
+has the highest fare (600) and the shortest ride (5 km) has the lowest (150).

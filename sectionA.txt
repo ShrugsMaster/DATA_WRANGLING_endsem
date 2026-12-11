@@ -1,0 +1,22 @@
+SECTION A
+
+1.  d) ORDER BY
+2.  b) 5
+3.  a) B can read from A
+4.  b) 9
+5.  b) 5
+6.  b) [1, 5, 9]
+7.  c) (2, 3)
+8.  b) 99
+9.  b) [1 2 0]
+10. b) Only the 2nd and later copies
+11. b) A result with the same length as df
+12. b) A _merge column saying left_only / right_only / both
+13. b) The index is a datetime index
+14. b)
+15. b)
+16. b)
+17. b)
+18. c)
+19. b)
+20. b)

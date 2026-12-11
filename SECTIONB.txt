@@ -1,0 +1,306 @@
+SECTION B
+
+B1
+
+Query:
+
+    SELECT d.name AS driver,
+           COALESCE(ref.name, 'Direct') AS referred_by
+    FROM drivers d
+    LEFT JOIN drivers ref ON d.referred_by = ref.driver_id
+    ORDER BY d.driver_id;
+
+Explanation:
+The drivers table is joined to itself. One copy, d, is the driver, and the
+second copy, ref, is the driver who referred them. They are matched on
+d.referred_by = ref.driver_id. A LEFT JOIN is used so that every driver
+appears, including Arjun and Farah, whose referred_by is NULL. For those two
+the referrer's name comes back as NULL, and COALESCE replaces it with 'Direct'.
+
+Output:
+
+     driver | referred_by
+    --------+-------------
+     Arjun  | Direct
+     Bela   | Arjun
+     Chirag | Arjun
+     Dimple | Bela
+     Eshan  | Bela
+     Farah  | Direct
+     Gopal  | Chirag
+
+B2
+
+Query:
+
+    SELECT d.name,
+           COUNT(r.ride_id) AS completed_rides
+    FROM drivers d
+    LEFT JOIN rides r ON d.driver_id = r.driver_id
+                     AND r.status = 'Completed'
+    GROUP BY d.driver_id, d.name
+    ORDER BY completed_rides DESC, d.name;
+
+Explanation:
+The LEFT JOIN keeps every driver. The status filter goes in the ON clause, so
+only Completed rides are matched. COUNT(r.ride_id) counts only those matched
+rides, which is why Farah, who has no rides, shows 0. Ties are sorted by name.
+
+Why WHERE gives a wrong answer:
+Putting r.status = 'Completed' in WHERE runs after the join and removes the
+rows where status is NULL, so Farah (who has no rides) disappears from the
+result instead of showing 0.
+
+Output:
+
+     name   | completed_rides
+    --------+-----------------
+     Arjun  |               2
+     Chirag |               2
+     Eshan  |               2
+     Bela   |               1
+     Dimple |               1
+     Gopal  |               1
+     Farah  |               0
+
+B3
+
+Query:
+
+    SELECT d.city,
+           COUNT(*) AS rides,
+           SUM(r.fare) AS total_fare,
+           ROUND(SUM(r.fare) / SUM(r.distance_km), 2) AS fare_per_km
+    FROM rides r
+    JOIN drivers d ON r.driver_id = d.driver_id
+    WHERE r.status = 'Completed'
+    GROUP BY d.city
+    HAVING SUM(r.fare) > 500
+    ORDER BY total_fare DESC;
+
+Explanation:
+City is stored in the drivers table, so rides is joined to drivers on
+driver_id. WHERE keeps only Completed rides, and the rows are grouped by city
+to count the rides and add up the fares. Fare per km is total fare divided by
+total distance, rounded to 2 decimals:
+
+    Jaipur : 1140 / 48   = 23.75
+    Delhi  : 1130 / 49.5 = 22.83
+    Mumbai :  600 / 25   = 24.00
+
+HAVING keeps only cities with total fare above 500, which removes Pune (300).
+
+Output:
+
+     city   | rides | total_fare | fare_per_km
+    --------+-------+------------+-------------
+     Jaipur |     4 |       1140 |       23.75
+     Delhi  |     3 |       1130 |       22.83
+     Mumbai |     1 |        600 |       24.00
+
+B4
+
+(i) The fare per km is calculated without loops by dividing the fares array by
+the km array and rounding to 2 decimals:
+
+    fare_per_km = np.round(fares / km, 2)
+
+Result:
+
+    [25.00, 21.62, 22.86, 24.00, 23.33, 23.33, 24.44, 27.27, 23.68]
+
+fare_per_km.max() returns a maximum of 27.27, from the 8th ride (fare 300 over
+11 km).
+
+(ii) The top three rides are found with:
+
+    np.argsort(fare_per_km)[::-1][:3]
+
+argsort returns positions from lowest to highest, [::-1] reverses the order so
+the best comes first, and [:3] takes the top three.
+
+Output: [7, 0, 6]
+
+So the rides at positions 7 (27.27), 0 (25.00) and 6 (24.44) have the highest
+fare per km.
+
+B5
+
+Given:
+
+    p = np.array([[0, 0], [3, 4], [6, 8]])
+
+The expression p[:, None, :] - p[None, :, :] has shape (3, 3, 2). The first
+part has shape (3, 1, 2) and the second has shape (1, 3, 2), so broadcasting
+stretches both to (3, 3, 2) and subtracts every point from every other point.
+
+The differences are squared, summed along the last axis and square-rooted:
+
+    np.sqrt((diff ** 2).sum(axis=2))
+
+Resulting distance matrix:
+
+    [[ 0,  5, 10],
+     [ 5,  0,  5],
+     [10,  5,  0]]
+
+The diagonal is zero because each point is zero distance from itself, and the
+matrix is symmetric because the distance from A to B equals the distance from
+B to A.
+
+B6
+
+(i) sensor.duplicated().sum() returns 1, because the last row
+(D1, 08:00, 22.5, 45, ' north') is an exact copy of the first row. After it is
+removed with sensor.drop_duplicates(), the new shape is (12, 5).
+
+(ii) The zone column is cleaned with:
+
+    sensor['zone'].str.strip().str.title()
+
+This removes extra spaces and converts the text to Title Case. Running
+value_counts() then gives:
+
+    North  4
+    South  4
+    East   4
+
+(iii) After the duplicate is removed, sensor['temp'].isna().sum() shows 2
+missing temp values: D1 at 09:00 and D2 at 11:00.
+
+B7
+
+Any temperature above 100 is first treated as a faulty reading and set to NaN,
+which turns D2's 999.0 into NaN:
+
+    sensor.loc[sensor['temp'] > 100, 'temp'] = np.nan
+
+All missing temps are then filled with the mean of the same device:
+
+    sensor['temp'] = sensor['temp'].fillna(
+        sensor.groupby('device')['temp'].transform('mean')
+    )
+
+Device means:
+
+    D1 : (22.5 + 23.5 + 24.0) / 3 = 23.33
+    D2 : (24.0 + 24.5) / 2        = 24.25
+
+After sorting by time, the final four temp values for D2 are:
+
+    08:00  24.00
+    09:00  24.50
+    10:00  24.25
+    11:00  24.25
+
+The filled value for D1 at 09:00 is 23.33.
+
+B8
+
+A single figure with 1 row and 2 columns is created using:
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+
+Left plot: temperature over time, one line per device, with markers turned on.
+
+    sns.lineplot(data=sensor, x='ts', y='temp', hue='device',
+                 marker='o', ax=axes[0])
+
+Right plot: how humidity is spread in each zone.
+
+    sns.boxplot(data=sensor, x='zone', y='humidity', ax=axes[1])
+
+Each plot is given a title with set_title(), and plt.tight_layout() stops the
+two plots from overlapping.
+
+THE FIGURE IS ATTACHED (b8_plot.png). The code is in b8.py.
+
+B9
+
+Code:
+
+    import pendulum
+    from airflow.sdk import dag, task
+
+    @dag(
+        schedule="@daily",
+        start_date=pendulum.datetime(2026, 12, 1, tz="UTC"),
+        catchup=False,
+    )
+    def processing_dag():
+
+        @task.bash
+        def process():
+            return 'echo "Processing {{ ds }} : {{ data_interval_start }} to {{ data_interval_end }}"'
+
+        process()
+
+    processing_dag()
+
+How it works:
+The @task.bash decorator runs the string returned by the function as a bash
+command. Before the command runs, Airflow renders the Jinja templates inside
+it. {{ ds }} is replaced with the run's logical date, and
+{{ data_interval_start }} and {{ data_interval_end }} are replaced with the
+start and end of that run's data interval.
+
+Output for logical date 3 December 2026:
+{{ ds }} becomes 2026-12-03, because ds is the logical date in YYYY-MM-DD
+format. In Airflow 3, @daily uses a trigger timetable, so the data interval
+start and end are both the logical date. The task prints:
+
+    Processing 2026-12-03 : 2026-12-03T00:00:00+00:00 to 2026-12-03T00:00:00+00:00
+
+Why an f-string breaks the template:
+Python and Jinja both use curly braces. Python evaluates an f-string
+immediately, when the DAG file is parsed, before Airflow gets a chance to
+render anything.
+
+  - f"{ds}"     : Python looks for a Python variable called ds, which doesn't
+                  exist, so the DAG fails with a NameError.
+  - f"{{ ds }}" : Python treats the double braces as escaped braces and
+                  produces { ds }. That is no longer valid Jinja, so the
+                  literal text is echoed instead of the date.
+
+A plain string keeps the braces as they are, so Jinja can fill in the real
+values at run time.
+
+B10
+
+The DAG runs from Wednesday 9 December 2026 00:00 to Tuesday 15 December 2026
+23:59, Asia/Kolkata time. Because catchup=True, a run is created for every
+schedule time that falls inside this window.
+
+(i) CronTriggerTimetable("30 18 * * mon-fri", timezone="Asia/Kolkata")
+    -> 5 runs
+
+    Triggers at 18:30 on weekdays only:
+
+        Wed  9 Dec 2026, 18:30
+        Thu 10 Dec 2026, 18:30
+        Fri 11 Dec 2026, 18:30
+        Mon 14 Dec 2026, 18:30
+        Tue 15 Dec 2026, 18:30
+
+    Saturday 12 and Sunday 13 are skipped.
+
+(ii) CronTriggerTimetable("0 */6 * * sat,sun", timezone="Asia/Kolkata")
+    -> 8 runs
+
+    Triggers every 6 hours (00:00, 06:00, 12:00, 18:00) on Saturdays and
+    Sundays only. The weekend in the window is Saturday 12 and Sunday 13 Dec:
+
+        Sat 12 Dec 2026 at 00:00, 06:00, 12:00, 18:00
+        Sun 13 Dec 2026 at 00:00, 06:00, 12:00, 18:00
+
+(iii) DeltaTriggerTimetable(duration(days=3))
+    -> 3 runs
+
+    Triggers at the start date and then every 3 days after it:
+
+        Wed  9 Dec 2026, 00:00
+        Sat 12 Dec 2026, 00:00
+        Tue 15 Dec 2026, 00:00
+
+    The next run would be Friday 18 December, which is after the end date, so
+    it isn't created.

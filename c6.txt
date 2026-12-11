@@ -1,0 +1,45 @@
+(a) DAG: data_quality_gate (schedule=None)
+
+check_quality (python) returns the null % and passes it to decide (branch).
+decide either sends the run to send_alert, or to both load_warehouse and
+refresh_cache in parallel (fan-out). publish_report waits for all three
+(fan-in) and runs after whichever path ran.
+
+                                  +--> send_alert ------+
+                                  |                     |
+  check_quality --> decide -------+--> load_warehouse --+--> publish_report
+                   (branch)       |                     |
+                                  +--> refresh_cache ---+
+
+(b) Null % = 10 / 500 * 100 = 2.00
+
+2.00 is not greater than 5, so decide returns
+["load_warehouse", "refresh_cache"]. Both of these run in parallel.
+
+Skipped task: send_alert.
+
+publish_report has trigger_rule="none_failed_min_one_success", so the skipped
+send_alert does not block it. It runs once load_warehouse and refresh_cache
+have both succeeded.
+
+Run result:
+check_quality   success (returns 2.0)
+decide          success
+send_alert      skipped
+load_warehouse  success
+refresh_cache   success
+publish_report  success
+
+(c) If load_warehouse fails, publish_report does NOT run. Its state becomes
+upstream_failed.
+
+Why: the trigger rule none_failed_min_one_success needs two things:
+1. no upstream task has failed, and
+2. at least one upstream task has succeeded.
+Skipped tasks are allowed, which is why the skipped send_alert is fine.
+A failed upstream task breaks rule 1. Even if refresh_cache succeeds,
+the failure of load_warehouse marks publish_report as upstream_failed, so the
+report is not published from data that may be incomplete.
+
+(The default trigger rule all_success would not work here at all: it would
+skip publish_report on every run, because one branch is always skipped.)

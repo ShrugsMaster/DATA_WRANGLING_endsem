@@ -1,34 +1,53 @@
-# DATA_WRANGLING_endsem
-Data Wrangling practical: SQL (CTEs, self-joins, CASE), NumPy, Pandas cleaning, Seaborn plots and Airflow DAGs on a rides and IoT sensor dataset.
-# Data Wrangling Practical
+# Data Wrangling – Answers
 
-Solutions to a data wrangling practical exam covering SQL, NumPy, Pandas, Seaborn and Airflow, built on a small ride-hailing dataset (`drivers`, `rides`) and an IoT temperature log (`sensor`).
+Answers for Sections A, B and C. Each answer has its code, a text explanation with the output, and screenshots or plots where needed.
 
-## Contents
+## Structure
 
-| Folder | Topic |
-|---|---|
-| `Section_B/` | Short questions: self-join, LEFT JOIN vs WHERE, city summary, NumPy fare per km, broadcasting distances, sensor cleaning, Seaborn subplots, Airflow templating and timetables |
-| `C1/` | SQL: chained CTEs + self-join, drivers above their city average |
-| `C2/` | SQL: CTE + CASE rider segments, status counts, cancellation % |
-| `C3/` | Pandas: sensor cleaning pipeline, pivot table, device summary |
-| `C4/` | Visual analytics: 2 × 2 Seaborn figure on rides data |
-
-Each folder has the code, an `answer.txt` with the outputs and explanations, and a screenshot of the result where relevant.
-
-## Tech used
-
-- PostgreSQL (CTEs, self-joins, CASE, COALESCE; no window functions)
-- Python: NumPy, Pandas, Matplotlib, Seaborn
-- Apache Airflow 3 (`@dag` / `@task` decorators, `CronTriggerTimetable`, `DeltaTriggerTimetable`)
-
-## Running
-
-SQL: run `c1_full.sql` or `c2_full.sql` in any PostgreSQL instance. Each file creates the tables, inserts the data and runs the queries.
-
-Python:
 ```
-pip install numpy pandas matplotlib seaborn
-python C3/c3.py
-python C4/c4.py
+Data_Wrangling/
+├── sectionA.txt              Section A – multiple-choice answers
+├── main.py                   Sensor cleaning + plots (same code as sectionb/b8.py)
+├── requirements.txt          Python packages used
+├── sectionb/
+│   ├── SECTIONB.txt          Answers B1–B10 (SQL, NumPy, pandas, plots, Airflow)
+│   ├── b8.py                 Code for the B8 figure
+│   ├── b8_plot.png           B8 figure (saved by b8.py)
+│   └── b8plot.jpg            Screenshot of the B8 figure being run
+└── SECTION_C/
+    ├── C1/  c1.sql, c1.answer, c1output.png     SQL – CTEs, drivers above city average
+    ├── C2/  c2.sql, c2.txt, c2.jpg              SQL – rider segments, status counts, cancel %
+    ├── C3/  c3.py, c3.txt                       pandas – cleaning, pivot, summary, hot readings
+    ├── C4/  C4.py, c4.txt, c4_plot.png, c4.jpg  pandas + seaborn – 2x2 ride dashboard
+    └── C6/  c6_dag.py, c6.txt, c6_dag.png       Airflow (c6_draw.py draws the DAG figure) – data quality gate (branch, fan-out/fan-in)
 ```
+
+C5 was optional and is not attempted.
+
+## How to run
+
+### Python (B8, C3, C4)
+
+```bash
+python -m venv .venv
+# Windows (Git Bash): source .venv/Scripts/activate
+# macOS/Linux:        source .venv/bin/activate
+pip install -r requirements.txt
+
+python sectionb/b8.py
+python SECTION_C/C3/c3.py
+python SECTION_C/C4/C4.py
+```
+
+### SQL (B1–B3, C1, C2)
+
+Written for PostgreSQL. Each `.sql` file in C1 and C2 creates the `drivers` and `rides` tables, inserts the data and then runs the queries:
+
+```bash
+psql -d <database> -f SECTION_C/C1/c1.sql
+psql -d <database> -f SECTION_C/C2/c2.sql
+```
+
+### Airflow (B9, C6)
+
+Written for Airflow 3 (`airflow.sdk`). Copy `SECTION_C/C6/c6_dag.py` into the Airflow `dags/` folder and trigger `data_quality_gate` from the UI (it has no schedule).
